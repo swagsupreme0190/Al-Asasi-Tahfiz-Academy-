@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isSignedIn() { return request.auth != null; }
+    function isEmail(email) { return isSignedIn() && request.auth.token.email == email; }
+    function isMasterAdmin() { return isEmail('mdmasfik71@gmail.com'); }
+    
+    function isApproved() { 
+      return isMasterAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved'); 
+    }
+    
+    function isAdmin() { 
+      return isMasterAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'); 
+    }
+    
+    function isTeacher() { 
+      return isMasterAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher'); 
+    }
+    
+    function isStudent() { 
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student'; 
+    }
+    
+    function belongsTo(userId) { return isSignedIn() && request.auth.uid == userId; }
+
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Default deny (keep at bottom of the global match usually, but order doesn't matter much if other matches are specific)
+    match /{document=**} {
+      allow read, write: if isMasterAdmin();
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && belongsTo(userId);
+      allow update: if isMasterAdmin() || isAdmin() || belongsTo(userId);
+      allow delete: if isMasterAdmin() || isAdmin();
+    }
+
+    // Notices
+    match /notices/{noticeId} {
+      allow read: if isApproved();
+      allow create: if isApproved() && (isAdmin() || isTeacher());
+      allow update, delete: if isApproved() && (isAdmin() || (isTeacher() && existing().authorId == request.auth.uid));
+    }
+
+    // Results
+    match /results/{resultId} {
+      allow read: if isApproved() && (isAdmin() || isTeacher() || (isStudent() && existing().studentId == request.auth.uid));
+      allow write: if isApproved() && (isAdmin() || isTeacher());
+    }
+
+    // Academic System
+    match /routines/{routineId} {
+      allow read: if isApproved();
+      allow write: if isAdmin();
+    }
+    match /assignments/{assignmentId} {
+      allow read: if isApproved();
+      allow create, update, delete: if isApproved() && (isAdmin() || isTeacher());
+    }
+    match /submissions/{submissionId} {
+      allow read: if isApproved() && (isAdmin() || isTeacher() || (isStudent() && existing().studentId == request.auth.uid));
+      allow create: if isApproved() && isStudent() && incoming().studentId == request.auth.uid;
+      allow update: if isApproved() && (isAdmin() || isTeacher() || (isStudent() && existing().studentId == request.auth.uid));
+    }
+
+    // Attendance
+    match /attendance/{attendanceId} {
+      allow read: if isApproved();
+      allow write: if isApproved() && (isAdmin() || isTeacher());
+    }
+
+    // Communication
+    match /messages/{messageId} {
+      allow read: if isApproved() && (belongsTo(existing().toId) || belongsTo(existing().fromId));
+      allow create: if isApproved() && belongsTo(incoming().fromId);
+    }
+
+    // Fees
+    match /fees/{feeId} {
+      allow read: if isApproved() && (isAdmin() || (isStudent() && existing().studentId == request.auth.uid));
+      allow write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Represents a user in the academy (Admin, Teacher, or Student).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "teacher", "student"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "fcmToken": { "type": "string" }
+      },
+      "required": ["email", "role", "status", "createdAt"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Announcement for the academy.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "authorId", "createdAt"]
+    },
+    "Result": {
+      "title": "Exam Result",
+      "description": "Academic performance record for a student.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "subject": { "type": "string" },
+        "examType": { "type": "string" },
+        "marks": { "type": "number" },
+        "total": { "type": "number" },
+        "grade": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "subject", "marks", "total", "createdAt"]
+    },
+    "Routine": {
+      "title": "Class Routine",
+      "description": "Schedule for classes.",
+      "type": "object",
+      "properties": {
+        "class": { "type": "string" },
+        "subject": { "type": "string" },
+        "day": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "teacherId": { "type": "string" }
+      },
+      "required": ["class", "subject", "day", "startTime", "endTime"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Work assigned by teachers to students.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "teacherId": { "type": "string" },
+        "class": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "dueDate", "teacherId", "createdAt"]
+    },
+    "Submission": {
+      "title": "Assignment Submission",
+      "description": "Student submission for an assignment.",
+      "type": "object",
+      "properties": {
+        "assignmentId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "content": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["submitted", "graded"] },
+        "grade": { "type": "string" },
+        "feedback": { "type": "string" },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assignmentId", "studentId", "submittedAt"]
+    },
+    "Attendance": {
+      "title": "Attendance Record",
+      "description": "Daily attendance for a class.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "class": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "presentStudents": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "class", "teacherId", "presentStudents"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "In-app messaging between users.",
+      "type": "object",
+      "properties": {
+        "fromId": { "type": "string" },
+        "toId": { "type": "string" },
+        "content": { "type": "string" },
+        "status": { "type": "string", "enum": ["sent", "read"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromId", "toId", "content", "createdAt"]
+    },
+    "Fee": {
+      "title": "Fee Payment",
+      "description": "Financial record for a student.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "amount": { "type": "number" },
+        "month": { "type": "string" },
+        "year": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "paid"] },
+        "paidAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "amount", "month", "status"]
+    }
+  },
+  "firestore": {
+    "users": { "schema": "User", "description": "Global user profiles" },
+    "notices": { "schema": "Notice", "description": "Global notices" },
+    "results": { "schema": "Result", "description": "Student results" },
+    "routines": { "schema": "Routine", "description": "Class routines" },
+    "assignments": { "schema": "Assignment", "description": "Academic assignments" },
+    "submissions": { "schema": "Submission", "description": "Student submissions" },
+    "attendance": { "schema": "Attendance", "description": "Attendance logs" },
+    "messages": { "schema": "Message", "description": "Direct messages" },
+    "fees": { "schema": "Fee", "description": "Fee records" }
+  }
+}
